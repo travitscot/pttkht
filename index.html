@@ -1,0 +1,329 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Self Restaurant — Hệ thống quản lý nhà hàng</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toasts"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-inner">
+    <div class="logo">🍽️ Self Restaurant <span>/ Hệ thống</span></div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="switchView('customer', this)">🛒 Khách hàng</button>
+      <button class="nav-tab" onclick="switchView('kitchen', this)">👨‍🍳 Bếp <span id="kitchen-badge" class="notif-badge" style="display:none">0</span></button>
+      <button class="nav-tab" onclick="switchView('cashier', this)">💳 Thu ngân</button>
+      <button class="nav-tab" onclick="switchView('website', this)">🌐 Website</button>
+    </div>
+  </div>
+</nav>
+
+<!-- ========== KHÁCH HÀNG ========== -->
+<div class="view active" id="view-customer">
+  <div class="page-header">
+    <div>
+      <h1>🛒 Đặt món tại bàn</h1>
+      <p id="customer-banner">Chọn bàn để bắt đầu đặt món</p>
+    </div>
+    <div style="display:flex;gap:.75rem;align-items:center">
+      <select class="form-control" id="table-select" onchange="selectTable(this.value)" style="width:auto">
+        <option value="">Chọn bàn...</option>
+        <option value="B01">Bàn 01</option>
+        <option value="B02">Bàn 02</option>
+        <option value="B03">Bàn 03</option>
+        <option value="B04">Bàn 04</option>
+        <option value="B05">Bàn 05</option>
+      </select>
+      <button class="btn" onclick="showOrderStatus()" id="btn-track" style="display:none">📋 Theo dõi đơn</button>
+    </div>
+  </div>
+
+  <div class="sidebar-layout">
+    <!-- Menu -->
+    <div>
+      <!-- Category tabs -->
+      <div class="cat-tabs" id="cat-tabs">
+        <button class="cat-tab active" onclick="filterCat('all',this)">🍽️ Tất cả</button>
+        <button class="cat-tab" onclick="filterCat('com',this)">🍚 Cơm</button>
+        <button class="cat-tab" onclick="filterCat('pho',this)">🍜 Phở & Bún</button>
+        <button class="cat-tab" onclick="filterCat('nuoc',this)">🥤 Đồ uống</button>
+        <button class="cat-tab" onclick="filterCat('trang-mieng',this)">🍮 Tráng miệng</button>
+      </div>
+
+      <!-- Search -->
+      <div class="search-bar">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" placeholder="Tìm món ăn..." oninput="searchMenu(this.value)">
+      </div>
+
+      <div class="menu-grid" id="menu-grid"></div>
+    </div>
+
+    <!-- Cart -->
+    <div>
+      <div class="card" style="position:sticky;top:80px">
+        <div class="section-title">🛒 Giỏ hàng <span id="cart-count" class="notif-badge" style="display:none">0</span></div>
+        <div id="cart-items">
+          <div class="empty-state">
+            <p>Chưa có món nào<br><small>Chọn món từ menu</small></p>
+          </div>
+        </div>
+        <div id="cart-footer" style="display:none">
+          <div class="cart-total">
+            <span class="cart-total-label">Tổng cộng</span>
+            <span class="cart-total-val" id="cart-total-display">0đ</span>
+          </div>
+          <button class="btn btn-primary" style="width:100%;margin-top:.75rem;justify-content:center" onclick="confirmOrder()">
+            🚀 Gửi đơn xuống bếp
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== BẾP ========== -->
+<div class="view" id="view-kitchen">
+  <div class="page-header">
+    <div>
+      <h1>👨‍🍳 Quản lý bếp</h1>
+      <p>Đơn hàng thời gian thực</p>
+    </div>
+    <div style="display:flex;gap:.75rem">
+      <select class="form-control" id="kitchen-filter" onchange="filterKitchen()" style="width:auto">
+        <option value="all">Tất cả đơn</option>
+        <option value="wait">Chờ xử lý</option>
+        <option value="cooking">Đang chế biến</option>
+        <option value="done">Hoàn thành</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">Chờ xử lý</div>
+      <div class="stat-value" style="color:var(--yellow)" id="stat-wait">0</div>
+      <div class="stat-sub">đơn hàng</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Đang chế biến</div>
+      <div class="stat-value" style="color:var(--blue)" id="stat-cooking">0</div>
+      <div class="stat-sub">đơn hàng</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Hoàn thành</div>
+      <div class="stat-value" style="color:var(--green)" id="stat-done">0</div>
+      <div class="stat-sub">đơn hàng</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Tổng hôm nay</div>
+      <div class="stat-value" id="stat-total">0</div>
+      <div class="stat-sub">đơn hàng</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Món đã hủy</div>
+      <div class="stat-value" style="color:#DC2626" id="stat-cancelled">0</div>
+      <div class="stat-sub">món trong ngày</div>
+    </div>
+  </div>
+
+  <!-- Menu management -->
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
+    <div class="section-title">📋 Đơn hàng đang xử lý</div>
+    <div style="display:flex;gap:.5rem">
+      <button class="btn btn-sm" onclick="toggleCancelLog()" id="btn-cancel-log" style="color:#DC2626;border-color:#DC2626">📋 Nhật ký hủy món <span id="cancel-log-count" class="notif-badge" style="background:#DC2626;display:none">0</span></button>
+      <button class="btn btn-sm" onclick="openMenuMgmt()">⚙️ Cập nhật menu</button>
+    </div>
+  </div>
+
+  <!-- Cancel log panel -->
+  <div id="cancel-log-panel" style="display:none;margin-bottom:1rem">
+    <div class="card">
+      <div class="section-title" style="margin-bottom:.75rem">📋 Nhật ký hủy món hôm nay</div>
+      <div id="cancel-log-list"></div>
+    </div>
+  </div>
+
+  <div id="kitchen-orders" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem"></div>
+  <div id="kitchen-empty" class="empty-state" style="display:none"><p>Chưa có đơn hàng nào</p></div>
+</div>
+
+<!-- ========== THU NGÂN ========== -->
+<div class="view" id="view-cashier">
+  <div class="page-header">
+    <div>
+      <h1>💳 Thu ngân</h1>
+      <p>Lập hóa đơn và thanh toán</p>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <!-- Danh sách bàn -->
+    <div>
+      <div class="section-title">🪑 Trạng thái bàn ăn</div>
+      <div class="tables-grid" id="cashier-tables"></div>
+    </div>
+
+    <!-- Hóa đơn -->
+    <div>
+      <div class="section-title">🧾 Hóa đơn</div>
+      <div id="invoice-panel">
+        <div class="empty-state"><p>Chọn bàn để lập hóa đơn</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-top:1.5rem">
+    <div class="section-title">📜 Lịch sử thanh toán</div>
+    <div class="card" style="overflow-x:auto">
+      <table class="orders-table" id="payment-history">
+        <thead>
+          <tr>
+            <th>Mã HĐ</th><th>Bàn</th><th>Thời gian</th><th>Tổng tiền</th><th>Phương thức</th><th>Trạng thái</th>
+          </tr>
+        </thead>
+        <tbody id="payment-tbody">
+          <tr><td colspan="6" style="text-align:center;color:var(--gray-400);padding:2rem">Chưa có giao dịch</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ========== WEBSITE ========== -->
+<div class="view" id="view-website">
+  <div class="web-hero">
+    <div style="font-size:3rem;margin-bottom:.5rem">🍽️</div>
+    <h1>Self Restaurant</h1>
+    <p>Xem thực đơn hôm nay — Đặt bàn trực tuyến</p>
+    <div style="display:flex;gap:.75rem;justify-content:center;margin-top:1.25rem;flex-wrap:wrap">
+      <span style="background:rgba(255,255,255,.15);padding:.4rem 1rem;border-radius:99px;font-size:.85rem">📍 123 Phố Huế, Hà Nội</span>
+      <span style="background:rgba(255,255,255,.15);padding:.4rem 1rem;border-radius:99px;font-size:.85rem">⏰ 08:00 – 22:00</span>
+      <span style="background:rgba(255,255,255,.15);padding:.4rem 1rem;border-radius:99px;font-size:.85rem">📞 024 1234 5678</span>
+    </div>
+  </div>
+
+  <div class="cat-tabs" id="web-cat-tabs">
+    <button class="cat-tab active" onclick="filterWebCat('all',this)">🍽️ Tất cả</button>
+    <button class="cat-tab" onclick="filterWebCat('com',this)">🍚 Cơm</button>
+    <button class="cat-tab" onclick="filterWebCat('pho',this)">🍜 Phở & Bún</button>
+    <button class="cat-tab" onclick="filterWebCat('nuoc',this)">🥤 Đồ uống</button>
+    <button class="cat-tab" onclick="filterWebCat('trang-mieng',this)">🍮 Tráng miệng</button>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:1.25rem" id="web-menu-grid"></div>
+</div>
+
+<!-- ========== MODAL: XÁC NHẬN ĐƠN ========== -->
+<div class="modal-backdrop" id="modal-confirm">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>🚀 Xác nhận gửi đơn</h2>
+      <button class="modal-close" onclick="closeModal('modal-confirm')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="color:var(--gray-600);margin-bottom:1rem;font-size:.875rem">Xem lại đơn hàng trước khi gửi xuống bếp:</p>
+      <div id="confirm-items"></div>
+      <div class="form-group" style="margin-top:1rem">
+        <label class="form-label">Ghi chú cho bếp (tuỳ chọn)</label>
+        <input type="text" class="form-control" id="order-note" placeholder="VD: ít cay, không hành...">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('modal-confirm')">Quay lại</button>
+      <button class="btn btn-primary" onclick="submitOrder()">✅ Xác nhận gửi đơn</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== MODAL: THEO DÕI TRẠNG THÁI ========== -->
+<div class="modal-backdrop" id="modal-track">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>📋 Trạng thái đơn hàng</h2>
+      <button class="modal-close" onclick="closeModal('modal-track')">✕</button>
+    </div>
+    <div class="modal-body" id="track-content"></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('modal-track')">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== MODAL: MENU MANAGEMENT ========== -->
+<div class="modal-backdrop" id="modal-menu-mgmt">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header">
+      <h2>⚙️ Cập nhật trạng thái menu</h2>
+      <button class="modal-close" onclick="closeModal('modal-menu-mgmt')">✕</button>
+    </div>
+    <div class="modal-body" id="menu-mgmt-content"></div>
+    <div class="modal-footer">
+      <button class="btn btn-success" onclick="saveMenuStatus()">💾 Lưu thay đổi</button>
+      <button class="btn" onclick="closeModal('modal-menu-mgmt')">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== MODAL: HỦY MÓN TẠI BẾP ========== -->
+<div class="modal-backdrop" id="modal-cancel-item">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>🗑️ Hủy món tại bếp</h2>
+      <button class="modal-close" onclick="closeModal('modal-cancel-item')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="cancel-item-info" style="background:var(--gray-50);border-radius:10px;padding:.85rem 1rem;margin-bottom:1.1rem;border:1px solid var(--gray-200)"></div>
+      <div class="form-group">
+        <label class="form-label">Lý do hủy món <span style="color:var(--primary)">*</span></label>
+        <div style="display:flex;flex-direction:column;gap:.45rem;margin-bottom:.75rem" id="cancel-reason-presets">
+          <label style="display:flex;align-items:center;gap:.6rem;cursor:pointer;padding:.5rem .75rem;border:1.5px solid var(--gray-200);border-radius:8px;font-size:.875rem;transition:all .15s" onclick="selectPresetReason(this,'Hết nguyên liệu')">
+            <input type="radio" name="cancel-reason" value="Hết nguyên liệu" style="accent-color:var(--primary)"> 🥕 Hết nguyên liệu
+          </label>
+          <label style="display:flex;align-items:center;gap:.6rem;cursor:pointer;padding:.5rem .75rem;border:1.5px solid var(--gray-200);border-radius:8px;font-size:.875rem;transition:all .15s" onclick="selectPresetReason(this,'Khách yêu cầu hủy')">
+            <input type="radio" name="cancel-reason" value="Khách yêu cầu hủy" style="accent-color:var(--primary)"> 🙋 Khách yêu cầu hủy
+          </label>
+          <label style="display:flex;align-items:center;gap:.6rem;cursor:pointer;padding:.5rem .75rem;border:1.5px solid var(--gray-200);border-radius:8px;font-size:.875rem;transition:all .15s" onclick="selectPresetReason(this,'Lỗi hệ thống / nhập nhầm')">
+            <input type="radio" name="cancel-reason" value="Lỗi hệ thống / nhập nhầm" style="accent-color:var(--primary)"> ⚠️ Lỗi hệ thống / nhập nhầm
+          </label>
+          <label style="display:flex;align-items:center;gap:.6rem;cursor:pointer;padding:.5rem .75rem;border:1.5px solid var(--gray-200);border-radius:8px;font-size:.875rem;transition:all .15s" onclick="selectPresetReason(this,'Thiết bị bếp gặp sự cố')">
+            <input type="radio" name="cancel-reason" value="Thiết bị bếp gặp sự cố" style="accent-color:var(--primary)"> 🔧 Thiết bị bếp gặp sự cố
+          </label>
+          <label style="display:flex;align-items:center;gap:.6rem;cursor:pointer;padding:.5rem .75rem;border:1.5px solid var(--gray-200);border-radius:8px;font-size:.875rem;transition:all .15s" onclick="selectPresetReason(this,'__other__')">
+            <input type="radio" name="cancel-reason" value="__other__" style="accent-color:var(--primary)"> ✏️ Lý do khác...
+          </label>
+        </div>
+        <input type="text" class="form-control" id="cancel-reason-custom" placeholder="Nhập lý do hủy món..." style="display:none">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('modal-cancel-item')">Bỏ qua</button>
+      <button class="btn btn-primary" onclick="confirmCancelKitchenItem()" style="background:#DC2626;border-color:#DC2626">🗑️ Xác nhận hủy món</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== MODAL: THANH TOÁN ========== -->
+<div class="modal-backdrop" id="modal-payment">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>💳 Thanh toán</h2>
+      <button class="modal-close" onclick="closeModal('modal-payment')">✕</button>
+    </div>
+    <div class="modal-body" id="payment-content"></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('modal-payment')">Huỷ</button>
+      <button class="btn btn-success" onclick="processPayment()">✅ Xác nhận thanh toán</button>
+    </div>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
